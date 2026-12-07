@@ -1,6 +1,7 @@
 """FastAPI application entrypoint for the AICTE validation platform (Validex)."""
 
 import logging
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -33,7 +34,8 @@ def init_db():
     sync_schema()
     db = SessionLocal()
     try:
-        if not settings.is_production:
+        seed_demo = os.getenv("SEED_DEMO", "true").lower() in ("true", "1", "yes")
+        if seed_demo or not settings.is_production:
             for email, password, name, role, inst in DEMO_USERS:
                 user = db.query(User).filter(User.email == email).first()
                 if user is None:
@@ -49,7 +51,7 @@ def init_db():
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    logger.info("Starting Validex backend...")
+    logger.info("Starting Tracenza backend...")
     init_db()
     yield
 
@@ -68,9 +70,11 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins_list,
-    allow_credentials=False,
-    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_origin_regex=r"^https://.*(\.vercel\.app|\.onrender\.com)$",
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+    expose_headers=["*"],
 )
 
 
